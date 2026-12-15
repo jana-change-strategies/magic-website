@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { trackFormSubmit } from '../lib/track';
 import { useForm } from '@formspree/react';
 import { Input } from '../components/forms/Input';
 import { Textarea } from '../components/forms/Textarea';
@@ -10,7 +11,16 @@ import '../styles/forms.css';
 const FORMSPREE_ORDER_FORM_ID = 'myegolyq';
 
 export function OrderForm() {
+  // Form values are captured on submit: the form unmounts once Formspree succeeds.
+  const submittedData = useRef(null);
   const [state, handleSubmit] = useForm(FORMSPREE_ORDER_FORM_ID);
+
+  useEffect(() => {
+    if (state.succeeded && submittedData.current) {
+      trackFormSubmit('order_form_submit', submittedData.current);
+      submittedData.current = null;
+    }
+  }, [state.succeeded]);
 
   return (
     <section id="order" className="section" style={{ background: 'var(--surface-page)' }}>
@@ -34,7 +44,13 @@ export function OrderForm() {
             </div>
           </div>
         ) : (
-          <form className="contact-form" onSubmit={handleSubmit}>
+          <form
+            className="contact-form"
+            onSubmit={(e) => {
+              submittedData.current = new FormData(e.currentTarget);
+              return handleSubmit(e);
+            }}
+          >
             <Select
               label="reason for contacting us"
               name="reason"
